@@ -38,6 +38,9 @@ then re-run the command to ensure it passes. Common issues include:
 - Trailing whitespace
 - Missing newlines at end of files
 
+When pinning OpenHands to an unreleased `software-agent-sdk` commit, also update `dev_config/python/.pre-commit-config.yaml`'s mypy `additional_dependencies` to the same SDK/tools git refs. Otherwise commit-time mypy runs still install the released SDK and fail on new SDK APIs (for example `AgentSettings.from_persisted(...)`). If the pin also needs sandbox runtime coverage, use the matching `ghcr.io/openhands/agent-server:<short-sha>-python` tag from the SDK PR's `AGENT_SERVER_IMAGES` section.
+
+
 ## Git Best Practices
 
 - Prefer specific `git add <filename>` instead of `git add .` to avoid accidentally staging unintended files

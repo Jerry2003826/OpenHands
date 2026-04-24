@@ -73,6 +73,19 @@ def _merge_sdk_mcp_configs(
     return SDKMCPConfig.model_validate({'mcpServers': merged_servers})
 
 
+def _load_persisted_agent_settings(data: Any) -> AgentSettings:
+    loaded = AgentSettings.from_persisted(data or {})
+    if isinstance(loaded, AgentSettings):
+        return loaded
+    return AgentSettings.model_validate(
+        loaded.model_dump(mode='json', context={'expose_secrets': True})
+    )
+
+
+def _load_persisted_conversation_settings(data: Any) -> ConversationSettings:
+    return ConversationSettings.from_persisted(data or {})
+
+
 class SandboxGroupingStrategy(str, Enum):
     """Strategy for grouping conversations within sandboxes."""
 
@@ -247,7 +260,9 @@ class Settings(BaseModel):
         # --- Agent settings: coerce SecretStr leaves to plain strings ---
         agent_settings = data.get('agent_settings')
         if isinstance(agent_settings, dict):
-            data['agent_settings'] = _coerce_dict_secrets(agent_settings)
+            data['agent_settings'] = _load_persisted_agent_settings(
+                _coerce_dict_secrets(agent_settings)
+            ).model_dump(mode='json', context={'expose_secrets': True})
         elif isinstance(agent_settings, AgentSettings):
             data['agent_settings'] = agent_settings.model_dump(
                 mode='json', context={'expose_secrets': True}
@@ -255,7 +270,11 @@ class Settings(BaseModel):
 
         # --- Conversation settings: normalize ---
         conversation_settings = data.get('conversation_settings')
-        if isinstance(conversation_settings, ConversationSettings):
+        if isinstance(conversation_settings, dict):
+            data['conversation_settings'] = _load_persisted_conversation_settings(
+                conversation_settings
+            ).model_dump(mode='json')
+        elif isinstance(conversation_settings, ConversationSettings):
             data['conversation_settings'] = conversation_settings.model_dump(
                 mode='json'
             )
